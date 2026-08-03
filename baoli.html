@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🦄 小马宝莉人格测试 🦄</title>
+    <style>
+        :root {
+            --twilight: #7c3aed;
+            --pinkie: #ec4899;
+            --rarity: #c084fc;
+            --rainbow: #3b82f6;
+            --fluttershy: #f59e0b;
+            --applejack: #f97316;
+            --bg: #fdf2f8;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'PingFang SC','Microsoft YaHei',sans-serif;
+            background: linear-gradient(160deg, #fdf2f8 0%, #f5f3ff 35%, #eff6ff 70%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        .stars-container { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+        .star {
+            position: absolute;
+            animation: floatDown linear infinite;
+            opacity: 0;
+            font-size: 18px;
+        }
+        @keyframes floatDown {
+            0% { transform: translateY(-120px) rotate(0deg) scale(0.3); opacity:0; }
+            5% { opacity:0.9; }
+            40% { opacity:0.7; transform: translateY(35vh) rotate(180deg) scale(1.1); }
+            70% { opacity:0.4; transform: translateY(70vh) rotate(300deg) scale(0.8); }
+            100% { transform: translateY(105vh) rotate(360deg) scale(0.2); opacity:0; }
+        }
+        .main-container {
+            position: relative; z-index:1; width:100%; max-width:600px;
+            background: rgba(255,255,255,0.75); backdrop-filter: blur(24px);
+            border: 2px solid rgba(255,255,255,0.9); border-radius: 36px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12); padding: 30px 24px;
+            transition: all 0.3s;
+        }
+        .page { display:none; animation: fadeSlideIn 0.5s ease forwards; position:relative; z-index:2; }
+        .page.active { display:block; }
+        @keyframes fadeSlideIn {
+            from { opacity:0; transform: translateY(18px); }
+            to { opacity:1; transform: translateY(0); }
+        }
+        .welcome-icon { font-size:64px; text-align:center; display:block; animation: bounce 2s infinite; }
+        @keyframes bounce {
+            0%,100% { transform: translateY(0); }
+            30% { transform: translateY(-16px); }
+            50% { transform: translateY(0); }
+            70% { transform: translateY(-8px); }
+        }
+        .welcome-title {
+            font-size:2rem; font-weight:700; text-align:center;
+            background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin:10px 0 5px;
+        }
+        .welcome-subtitle {
+            text-align:center; color:#6b7280; margin-bottom:10px; font-size:0.95rem; line-height:1.6;
+        }
+        .pony-preview-row {
+            display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:14px 0 22px;
+        }
+        .pony-preview-dot {
+            width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+            font-size:22px; box-shadow:0 3px 10px rgba(0,0,0,0.1); transition: transform 0.3s;
+        }
+        .pony-preview-dot:hover { transform: scale(1.2); }
+        .btn-start {
+            display:block; width:100%; max-width:260px; margin:0 auto;
+            padding:16px; font-size:1.1rem; font-weight:700; color:#fff;
+            background: linear-gradient(135deg, #7c3aed, #a855f7, #ec4899);
+            border:none; border-radius:50px; cursor:pointer;
+            box-shadow:0 6px 24px rgba(124,58,237,0.35);
+            transition: all 0.3s; text-align:center;
+        }
+        .btn-start:hover { transform: translateY(-3px); box-shadow:0 10px 32px rgba(124,58,237,0.45); }
+        .quiz-progress-bar { width:100%; height:10px; background:#f3f4f6; border-radius:10px; margin-bottom:16px; overflow:hidden; }
+        .quiz-progress-fill { height:100%; background:linear-gradient(90deg, #7c3aed, #ec4899); border-radius:10px; transition: width 0.5s; }
+        .quiz-question-card { background:#fff; border-radius:20px; padding:20px; box-shadow:0 4px 20px rgba(0,0,0,0.08); margin-bottom:12px; }
+        .quiz-options { display:flex; flex-direction:column; gap:10px; }
+        .quiz-option {
+            display:flex; align-items:center; gap:12px; padding:14px 16px;
+            background:#fafafa; border:2px solid #e5e7eb; border-radius:18px;
+            cursor:pointer; transition: all 0.3s;
+        }
+        .quiz-option.selected { border-color:#7c3aed; background:#ede9fe; }
+        .quiz-option .option-letter {
+            width:30px; height:30px; border-radius:50%; background:#e5e7eb;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:700; font-size:0.9rem; color:#6b7280;
+        }
+        .quiz-option.selected .option-letter { background:#7c3aed; color:#fff; }
+
+        /* 结果页 - 小马卡片 */
+        .result-pony-card {
+            display:flex; flex-direction:column; align-items:center; margin:16px 0;
+        }
+        .result-pony-image {
+            width:140px; height:140px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:72px; margin-bottom:8px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+            border:4px solid #fff; position:relative;
+        }
+        .result-pony-image .cutie-mark {
+            position:absolute; bottom:4px; right:10px;
+            font-size:24px; background:#fff; border-radius:50%;
+            width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+            box-shadow:0 2px 8px rgba(0,0,0,0.12);
+        }
+        .result-type-name { font-size:1.8rem; font-weight:800; text-align:center; }
+        .result-pony-en { font-size:0.9rem; text-align:center; color:#9ca3af; margin-bottom:2px; }
+        .result-element-badge {
+            display:inline-block; padding:4px 16px; border-radius:20px;
+            font-size:0.85rem; font-weight:600; text-align:center; margin:6px auto;
+        }
+        .result-description-card { background:#fff; border-radius:20px; padding:20px; margin:16px 0; line-height:1.8; }
+        .result-description-card strong { font-weight:700; }
+        .btn-retry {
+            display:block; width:100%; max-width:200px; margin:0 auto; padding:12px;
+            background:#fff; border:2px solid #7c3aed; color:#7c3aed;
+            border-radius:50px; font-weight:700; cursor:pointer; text-align:center;
+            transition: all 0.3s;
+        }
+        .btn-retry:hover { background:#f5f3ff; }
+    </style>
+</head>
+<body>
+    <div class="stars-container" id="starsContainer"></div>
+    <div class="main-container" id="mainContainer">
+        <!-- ========== 欢迎页 ========== -->
+        <div class="page active" id="pageWelcome">
+            <span class="welcome-icon">🦄</span>
+            <h1 class="welcome-title">小马宝莉人格测试</h1>
+            <p class="welcome-subtitle">
+                ✨ 每匹小马都是独一无二的 ✨<br>
+                回答 10 道题，发现你最像小马利亚的哪一位伙伴
+            </p>
+            <div class="pony-preview-row">
+                <span class="pony-preview-dot" style="background:#ede9fe;" title="紫悦">🔮</span>
+                <span class="pony-preview-dot" style="background:#dbeafe;" title="云宝黛西">🌈</span>
+                <span class="pony-preview-dot" style="background:#fce7f3;" title="碧琪">🎈</span>
+                <span class="pony-preview-dot" style="background:#f3e8ff;" title="珍奇">💎</span>
+                <span class="pony-preview-dot" style="background:#fff7ed;" title="苹果嘉儿">🍎</span>
+                <span class="pony-preview-dot" style="background:#fef3c7;" title="柔柔">🦋</span>
+            </div>
+            <button class="btn-start" id="btnStart">🦄 开 始 测 试 🦄</button>
+        </div>
+
+        <!-- ========== 测试页 ========== -->
+        <div class="page" id="pageQuiz">
+            <p style="display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:4px;">
+                <span id="quizProgressLabel">第 1 / 10 题</span>
+                <span id="quizProgressPercent">0%</span>
+            </p>
+            <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizProgressFill" style="width:0%;"></div></div>
+            <div class="quiz-question-card">
+                <span style="background:#7c3aed; color:#fff; padding:4px 12px; border-radius:20px; font-size:0.8rem;" id="quizQuestionNumber">Q1</span>
+                <p style="font-size:1.1rem; font-weight:600; margin-top:8px;" id="quizQuestionText"></p>
+            </div>
+            <div class="quiz-options" id="quizOptionsContainer"></div>
+        </div>
+
+        <!-- ========== 结果页 ========== -->
+        <div class="page" id="pageResult">
+            <p style="text-align:center; color:#6b7280; margin-bottom:4px;">🦄 你在小马利亚的身份揭晓 🦄</p>
+            <!-- 小马卡片 -->
+            <div class="result-pony-card">
+                <div class="result-pony-image" id="resultPonyImage">
+                    <span id="resultPonyEmoji">🦄</span>
+                    <span class="cutie-mark" id="resultCutieMark">⭐</span>
+                </div>
+            </div>
+            <h2 class="result-type-name" id="resultTypeName"></h2>
+            <p class="result-pony-en" id="resultPonyEn"></p>
+            <div style="text-align:center;">
+                <span class="result-element-badge" id="resultElementBadge"></span>
+            </div>
+            <p style="text-align:center; font-style:italic; color:#6b7280; margin-top:6px;" id="resultTypeTitle"></p>
+            <div class="result-description-card" id="resultDescription"></div>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;" id="resultTags"></div>
+            <div style="background:#fff; border-radius:20px; padding:16px; margin:16px 0;" id="resultScores"></div>
+            <button class="btn-retry" id="btnRetry">🔄 重新测试</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ======== 题目数据 ========
+            const questions = [
+                { question:'面对一个全新的挑战时，你的第一反应是？', options:[
+                    { letter:'A', text:'查阅资料，制定详细计划', trait:'twilight' },
+                    { letter:'B', text:'兴奋地冲上去，边做边学', trait:'rainbow' },
+                    { letter:'C', text:'召集伙伴们一起商量对策', trait:'pinkie' },
+                    { letter:'D', text:'先观察周围，确保安全再行动', trait:'fluttershy' }
+                ]},
+                { question:'好朋友因为小事难过，你会怎么做？', options:[
+                    { letter:'A', text:'冷静分析问题，帮她理清思路', trait:'twilight' },
+                    { letter:'B', text:'讲笑话、办派对，用欢笑驱散阴霾', trait:'pinkie' },
+                    { letter:'C', text:'安静陪在身边，给她温暖的拥抱', trait:'fluttershy' },
+                    { letter:'D', text:'二话不说，直接帮她解决麻烦', trait:'applejack' }
+                ]},
+                { question:'组织一次团队活动时，你最喜欢负责？', options:[
+                    { letter:'A', text:'统筹规划，确保每个环节井井有条', trait:'twilight' },
+                    { letter:'B', text:'活跃气氛，让每个人都玩得尽兴', trait:'pinkie' },
+                    { letter:'C', text:'布置场地，把一切装点得美轮美奂', trait:'rarity' },
+                    { letter:'D', text:'后勤保障，准备好所有物资', trait:'applejack' }
+                ]},
+                { question:'你理想中的生活空间是？', options:[
+                    { letter:'A', text:'整洁有序，书架上排满喜欢的书', trait:'twilight' },
+                    { letter:'B', text:'色彩斑斓，到处是有趣的小装饰', trait:'pinkie' },
+                    { letter:'C', text:'精致优雅，每件物品都精心挑选', trait:'rarity' },
+                    { letter:'D', text:'温馨舒适，有柔软的毯子和绿植', trait:'fluttershy' }
+                ]},
+                { question:'在团队中，你通常扮演什么角色？', options:[
+                    { letter:'A', text:'出谋划策的智囊，帮大家理清方向', trait:'twilight' },
+                    { letter:'B', text:'鼓舞士气的开心果，让团队充满活力', trait:'pinkie' },
+                    { letter:'C', text:'冲锋陷阵的行动派，第一个站出来', trait:'rainbow' },
+                    { letter:'D', text:'调解矛盾的和事佬，维护团队和谐', trait:'fluttershy' }
+                ]},
+                { question:'朋友遇到不公平的对待，你第一反应？', options:[
+                    { letter:'A', text:'理性分析规则，找到最合理的解决方式', trait:'twilight' },
+                    { letter:'B', text:'挺身而出，大声为朋友发声', trait:'rainbow' },
+                    { letter:'C', text:'先安抚朋友的情绪，再想办法', trait:'fluttershy' },
+                    { letter:'D', text:'用行动证明对错，绝不妥协', trait:'applejack' }
+                ]},
+                { question:'最喜欢的庆祝方式是？', options:[
+                    { letter:'A', text:'举办一场盛大热闹的派对', trait:'pinkie' },
+                    { letter:'B', text:'和几位密友安静地聚餐聊天', trait:'fluttershy' },
+                    { letter:'C', text:'收到一份用心的手作礼物', trait:'rarity' },
+                    { letter:'D', text:'一起去尝试刺激的新活动', trait:'rainbow' }
+                ]},
+                { question:'学习一项新技能时，你的风格是？', options:[
+                    { letter:'A', text:'先系统学习理论，弄懂原理再动手', trait:'twilight' },
+                    { letter:'B', text:'直接上手尝试，在实践中学习', trait:'rainbow' },
+                    { letter:'C', text:'找一位有经验的伙伴手把手教你', trait:'fluttershy' },
+                    { letter:'D', text:'给自己设定明确目标，坚持练习直到掌握', trait:'applejack' }
+                ]},
+                { question:'你觉得自己最大的优点是？', options:[
+                    { letter:'A', text:'逻辑清晰，善于思考和解决问题', trait:'twilight' },
+                    { letter:'B', text:'热情开朗，总能把快乐传递给身边的人', trait:'pinkie' },
+                    { letter:'C', text:'勇敢无畏，遇到困难从不退缩', trait:'rainbow' },
+                    { letter:'D', text:'诚实可靠，说到做到，值得信赖', trait:'applejack' }
+                ]},
+                { question:'你觉得友谊中最重要的是？', options:[
+                    { letter:'A', text:'互相理解，帮助对方成为更好的自己', trait:'twilight' },
+                    { letter:'B', text:'分享快乐，一起创造美好回忆', trait:'pinkie' },
+                    { letter:'C', text:'无条件支持，无论何时都在对方身边', trait:'fluttershy' },
+                    { letter:'D', text:'真诚相待，永远不对朋友撒谎', trait:'applejack' }
+                ]}
+            ];
+
+            // ======== 小马角色数据 ========
+            const ponies = {
+                twilight: {
+                    name:'紫悦 (暮光闪闪)',
+                    nameEn:'Twilight Sparkle',
+                    element:'魔法 · Magic',
+                    elementLabel:'元素：魔法',
+                    color:'#7c3aed',
+                    colorLight:'#ede9fe',
+                    emoji:'🔮',
+                    cutieMark:'⭐',
+                    gradient:'linear-gradient(135deg, #7c3aed 0%, #a78bfa 40%, #c4b5fd 100%)',
+                    tags:['学霸','领导力','理性思考','责任心','善于倾听'],
+                    desc:'<p>你是小马利亚的<strong style="color:#7c3aed;">紫悦（暮光闪闪）</strong>！</p>' +
+                         '<p>像紫悦一样，你拥有<strong>顶尖的学习能力</strong>和逻辑思维，遇事冷静、靠谱负责。前期可能有点社恐、沉迷书本、觉得交朋友浪费时间——但成长之后，你成为了沉稳睿智的领袖，温柔包容所有人的差异，擅长总结道理、解决问题。</p>' +
+                         '<p style="margin-top:4px; color:#7c3aed;"><em>💜 你的魔法是将复杂变简单。偶尔放下完美主义，去感受计划之外的惊喜吧！</em></p>',
+                    shortDesc:'逻辑思维强、学习力顶尖、靠谱负责——你是天生的领导者，朋友眼中永远的智囊。',
+                    personalityType:'INTJ / INFJ · 理想主义学者型',
+                    strengths:'逻辑思维强 · 学习能力顶尖 · 遇事冷静 · 靠谱负责 · 知错就改',
+                    weaknesses:'容易过度焦虑 · 追求完美 · 钻牛角尖 · 偶尔太过死板'
+                },
+                rainbow: {
+                    name:'云宝黛西',
+                    nameEn:'Rainbow Dash',
+                    element:'忠诚 · Loyalty',
+                    elementLabel:'元素：忠诚',
+                    color:'#3b82f6',
+                    colorLight:'#dbeafe',
+                    emoji:'🌈',
+                    cutieMark:'⚡',
+                    gradient:'linear-gradient(135deg, #3b82f6 0%, #60a5fa 40%, #93c5fd 100%)',
+                    tags:['勇敢','讲义气','行动力','热血','正义感'],
+                    desc:'<p>你是小马利亚的<strong style="color:#3b82f6;">云宝黛西（Rainbow Dash）</strong>！</p>' +
+                         '<p>像云宝一样，你热血酷飒、直来直去，骨子里<strong>重情重义</strong>，把朋友放在第一位。讲义气、正义感爆棚、从不背叛伙伴，面对困难绝不退缩。好胜心强、爱面子，但其实内心柔软——</p>' +
+                         '<p style="margin-top:4px; color:#3b82f6;"><em>💙 偷偷告诉你：云宝私下也喜欢可爱温馨的东西，只是不肯承认！偶尔放慢速度，接受自己柔软的一面也很酷。</em></p>',
+                    shortDesc:'勇敢无畏、行动力极强、乐观洒脱——你是团队里冲锋陷阵的先锋。',
+                    personalityType:'ESTP · 热血冒险家',
+                    strengths:'讲义气 · 勇敢无畏 · 行动力极强 · 正义感爆棚 · 乐观洒脱',
+                    weaknesses:'好胜心过强 · 爱面子 · 脾气急躁 · 冲动莽撞 · 不擅长表达柔软情绪'
+                },
+                pinkie: {
+                    name:'碧琪 (萍琪派)',
+                    nameEn:'Pinkie Pie',
+                    element:'欢笑 · Laughter',
+                    elementLabel:'元素：欢笑',
+                    color:'#ec4899',
+                    colorLight:'#fce7f3',
+                    emoji:'🎈',
+                    cutieMark:'🎉',
+                    gradient:'linear-gradient(135deg, #ec4899 0%, #f472b6 40%, #f9a8d4 100%)',
+                    tags:['乐观','共情','幽默','感染力','社交达人'],
+                    desc:'<p>你是小马利亚的<strong style="color:#ec4899;">碧琪（萍琪派 / Pinkie Pie）</strong>！</p>' +
+                         '<p>像碧琪一样，你是全场的<strong>活力天花板</strong>，永远元气满满！热衷办派对、搞恶作剧，自带快乐感染力。共情力超强，总能察觉朋友低落并想方设法逗人开心——你是团队的情绪调节剂。</p>' +
+                         '<p style="margin-top:4px; color:#ec4899;"><em>💗 你的超能力是把平凡变成派对。偶尔也允许自己安静下来，聆听内心的声音。</em></p>',
+                    shortDesc:'共情力超强、热情外向、永远积极向阳——你是团队里不可或缺的开心果。',
+                    personalityType:'ESFP · 快乐表演家',
+                    strengths:'共情力超强 · 心地纯粹善良 · 热情外向 · 脑洞巨大 · 积极向阳',
+                    weaknesses:'情绪两极化 · 三分钟热度 · 偶尔过度闹腾 · 不顾及他人感受'
+                },
+                rarity: {
+                    name:'珍奇 (瑞瑞)',
+                    nameEn:'Rarity',
+                    element:'慷慨 · Generosity',
+                    elementLabel:'元素：慷慨',
+                    color:'#c084fc',
+                    colorLight:'#f3e8ff',
+                    emoji:'💎',
+                    cutieMark:'💖',
+                    gradient:'linear-gradient(135deg, #c084fc 0%, #c4b5fd 40%, #ddd6fe 100%)',
+                    tags:['精致','审美','慷慨大方','细腻','品味'],
+                    desc:'<p>你是小马利亚的<strong style="color:#c084fc;">珍奇（瑞瑞 / Rarity）</strong>！</p>' +
+                         '<p>像珍奇一样，你优雅精致、追求格调，外表娇气爱美，内心却<strong>格外大方温柔</strong>。愿意把自己珍贵的资源无偿送给朋友，审美绝佳、心思细腻、待人有礼。看似娇弱，遇到大事从不矫情退缩。</p>' +
+                         '<p style="margin-top:4px; color:#c084fc;"><em>💜 你的慷慨让周围变得更美好。偶尔放下完美主义，接纳小小的不完美也是种优雅。</em></p>',
+                    shortDesc:'审美绝佳、心思细腻、慷慨大方——你是团队中最优雅的品味担当。',
+                    personalityType:'ESFJ · 优雅付出型',
+                    strengths:'慷慨大方 · 审美绝佳 · 心思细腻 · 待人有礼 · 内心坚韧',
+                    weaknesses:'轻微虚荣 · 害怕脏乱狼狈 · 焦虑容貌 · 在意他人眼光 · 爱挑剔细节'
+                },
+                fluttershy: {
+                    name:'柔柔 (小蝶)',
+                    nameEn:'Fluttershy',
+                    element:'善良 · Kindness',
+                    elementLabel:'元素：善良',
+                    color:'#f59e0b',
+                    colorLight:'#fef3c7',
+                    emoji:'🦋',
+                    cutieMark:'🌸',
+                    gradient:'linear-gradient(135deg, #f59e0b 0%, #fbbf24 40%, #fde68a 100%)',
+                    tags:['善良','温柔','同理心','包容','治愈'],
+                    desc:'<p>你是小马利亚的<strong style="color:#f59e0b;">柔柔（小蝶 / Fluttershy）</strong>！</p>' +
+                         '<p>像柔柔一样，你外表胆小腼腆、轻声细语，<strong>内心却柔软包容</strong>，温柔治愈。极致善良、同理心拉满，善待一切生命。看似软弱——但当底线被触碰时，你会迸发出令所有人惊讶的勇气！</p>' +
+                         '<p style="margin-top:4px; color:#f59e0b;"><em>💛 隐藏属性：生气时气场极强，威慑力全队第一。你的温柔不是软弱，而是最强大的力量。</em></p>',
+                    shortDesc:'极致善良、细心温柔、包容万物——你是团队中最柔软的治愈港湾。',
+                    personalityType:'ISFJ · 温柔治愈者',
+                    strengths:'极致善良 · 同理心拉满 · 细心温柔 · 包容万物 · 底线之上有惊人勇气',
+                    weaknesses:'严重社恐 · 自卑内向 · 习惯性讨好 · 不懂拒绝 · 遇事容易慌张'
+                },
+                applejack: {
+                    name:'苹果嘉儿',
+                    nameEn:'Applejack',
+                    element:'诚实 · Honesty',
+                    elementLabel:'元素：诚实',
+                    color:'#f97316',
+                    colorLight:'#fff7ed',
+                    emoji:'🍎',
+                    cutieMark:'🌟',
+                    gradient:'linear-gradient(135deg, #f97316 0%, #fb923c 40%, #fdba74 100%)',
+                    tags:['诚实','正直','踏实','可靠','豪爽'],
+                    desc:'<p>你是小马利亚的<strong style="color:#f97316;">苹果嘉儿（Applejack）</strong>！</p>' +
+                         '<p>像苹果嘉儿一样，你淳朴爽朗、<strong>坚守真诚坦荡</strong>，绝不撒谎、不投机取巧。吃苦耐劳、踏实肯干、性格豪爽不拘小节。独立坚强，凡事靠自己——但别忘了，真正的朋友永远愿意帮你分担！</p>' +
+                         '<p style="margin-top:4px; color:#f97316;"><em>🧡 你的诚实是世界上最珍贵的品质。偶尔也要学会向朋友开口求助，这不是软弱。</em></p>',
+                    shortDesc:'诚实守信、吃苦耐劳、豪爽不拘小节——你是团队中最值得信赖的伙伴。',
+                    personalityType:'ISTP · 务实实干家',
+                    strengths:'诚实守信 · 吃苦耐劳 · 踏实肯干 · 豪爽不拘小节 · 独立坚强',
+                    weaknesses:'太过要强 · 独自硬扛 · 死要面子 · 不愿求助 · 说话太过直白'
+                }
+            };
+
+            // 状态
+            let currentQuestion = 0;
+            let scores = { twilight:0, rainbow:0, pinkie:0, rarity:0, fluttershy:0, applejack:0 };
+            let selectedOption = null;
+
+            // DOM元素
+            const pageWelcome = document.getElementById('pageWelcome');
+            const pageQuiz = document.getElementById('pageQuiz');
+            const pageResult = document.getElementById('pageResult');
+            const btnStart = document.getElementById('btnStart');
+            const btnRetry = document.getElementById('btnRetry');
+            const quizProgressLabel = document.getElementById('quizProgressLabel');
+            const quizProgressPercent = document.getElementById('quizProgressPercent');
+            const quizProgressFill = document.getElementById('quizProgressFill');
+            const quizQuestionNumber = document.getElementById('quizQuestionNumber');
+            const quizQuestionText = document.getElementById('quizQuestionText');
+            const quizOptionsContainer = document.getElementById('quizOptionsContainer');
+            const resultTypeName = document.getElementById('resultTypeName');
+            const resultPonyEn = document.getElementById('resultPonyEn');
+            const resultElementBadge = document.getElementById('resultElementBadge');
+            const resultPonyImage = document.getElementById('resultPonyImage');
+            const resultPonyEmoji = document.getElementById('resultPonyEmoji');
+            const resultCutieMark = document.getElementById('resultCutieMark');
+            const resultTypeTitle = document.getElementById('resultTypeTitle');
+            const resultDescription = document.getElementById('resultDescription');
+            const resultTags = document.getElementById('resultTags');
+            const resultScores = document.getElementById('resultScores');
+
+            // 切换页面
+            function showPage(page) {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                page.classList.add('active');
+            }
+
+            // 渲染题目
+            function renderQuestion(index) {
+                if (index >= questions.length) {
+                    showResult();
+                    return;
+                }
+                const q = questions[index];
+                quizQuestionNumber.textContent = 'Q' + (index + 1);
+                quizQuestionText.textContent = q.question;
+                quizProgressLabel.textContent = `第 ${index + 1} / ${questions.length} 题`;
+                const percent = Math.round((index / questions.length) * 100);
+                quizProgressPercent.textContent = percent + '%';
+                quizProgressFill.style.width = percent + '%';
+                quizOptionsContainer.innerHTML = '';
+                selectedOption = null;
+                q.options.forEach(opt => {
+                    const div = document.createElement('div');
+                    div.className = 'quiz-option';
+                    div.innerHTML = `<span class="option-letter">${opt.letter}</span><span class="option-text">${opt.text}</span>`;
+                    div.addEventListener('click', () => selectOption(div, opt.trait, index));
+                    quizOptionsContainer.appendChild(div);
+                });
+            }
+
+            // 选择选项
+            function selectOption(element, trait, index) {
+                if (selectedOption) return;
+                document.querySelectorAll('.quiz-option').forEach(el => el.classList.remove('selected'));
+                element.classList.add('selected');
+                selectedOption = trait;
+                scores[trait] = (scores[trait] || 0) + 1;
+                setTimeout(() => {
+                    currentQuestion++;
+                    if (currentQuestion < questions.length) {
+                        renderQuestion(currentQuestion);
+                    } else {
+                        showResult();
+                    }
+                }, 500);
+            }
+
+            // 显示结果
+            function showResult() {
+                // 找出最高分
+                let maxTrait = 'twilight';
+                let maxScore = 0;
+                for (let trait in scores) {
+                    if (scores[trait] > maxScore) {
+                        maxScore = scores[trait];
+                        maxTrait = trait;
+                    }
+                }
+                const pony = ponies[maxTrait];
+
+                // 小马图片卡片
+                resultPonyImage.style.background = pony.gradient;
+                resultPonyEmoji.textContent = pony.emoji;
+                resultCutieMark.textContent = pony.cutieMark;
+
+                // 名称
+                resultTypeName.textContent = pony.name;
+                resultTypeName.style.color = pony.color;
+                resultPonyEn.textContent = pony.nameEn;
+                resultElementBadge.textContent = pony.elementLabel;
+                resultElementBadge.style.background = pony.colorLight;
+                resultElementBadge.style.color = pony.color;
+
+                // 个性标语
+                resultTypeTitle.textContent = pony.shortDesc;
+
+                // 详细描述 (包含优缺点)
+                let descHTML = pony.desc;
+                descHTML += '<div style="margin-top:12px; padding-top:12px; border-top:1px solid #f3f4f6; font-size:0.9rem;">';
+                descHTML += '<p style="display:flex; gap:8px; margin-bottom:6px;"><span style="font-weight:700; color:#10b981; white-space:nowrap;">✅ 优点：</span><span style="color:#4b5563;">' + pony.strengths + '</span></p>';
+                descHTML += '<p style="display:flex; gap:8px; margin-bottom:6px;"><span style="font-weight:700; color:#ef4444; white-space:nowrap;">⚠️ 缺点：</span><span style="color:#4b5563;">' + pony.weaknesses + '</span></p>';
+                descHTML += '<p style="display:flex; gap:8px;"><span style="font-weight:700; color:#6366f1; white-space:nowrap;">🧠 人格：</span><span style="color:#4b5563;">' + pony.personalityType + '</span></p>';
+                descHTML += '</div>';
+                resultDescription.innerHTML = descHTML;
+
+                // 标签
+                resultTags.innerHTML = '';
+                pony.tags.forEach(tag => {
+                    const span = document.createElement('span');
+                    span.className = 'result-tag';
+                    span.textContent = tag;
+                    span.style.background = pony.color + '20';
+                    span.style.color = pony.color;
+                    span.style.padding = '6px 14px';
+                    span.style.borderRadius = '20px';
+                    span.style.fontWeight = '600';
+                    span.style.fontSize = '0.85rem';
+                    resultTags.appendChild(span);
+                });
+
+                // 分数条
+                resultScores.innerHTML = '<p style="font-weight:700; text-align:center; margin-bottom:8px;">📊 你的小马契合度</p>';
+                const traitNames = {
+                    twilight:'紫悦', rainbow:'云宝黛西', pinkie:'碧琪',
+                    rarity:'珍奇', fluttershy:'柔柔', applejack:'苹果嘉儿'
+                };
+                const traitEmojis = {
+                    twilight:'🔮', rainbow:'🌈', pinkie:'🎈',
+                    rarity:'💎', fluttershy:'🦋', applejack:'🍎'
+                };
+                const colors = {
+                    twilight:'#7c3aed', rainbow:'#3b82f6', pinkie:'#ec4899',
+                    rarity:'#c084fc', fluttershy:'#f59e0b', applejack:'#f97316'
+                };
+                for (let trait in scores) {
+                    const row = document.createElement('div');
+                    row.style.display = 'flex';
+                    row.style.alignItems = 'center';
+                    row.style.gap = '8px';
+                    row.style.marginBottom = '6px';
+                    row.innerHTML = `
+                        <span style="width:20px; text-align:center;">${traitEmojis[trait]}</span>
+                        <span style="width:60px; text-align:right; font-weight:500; font-size:0.85rem;">${traitNames[trait]}</span>
+                        <div style="flex:1; height:8px; background:#f3f4f6; border-radius:8px; overflow:hidden;">
+                            <div style="height:100%; width:${(scores[trait]/questions.length)*100}%; background:${colors[trait]}; border-radius:8px; transition: width 0.8s;"></div>
+                        </div>
+                        <span style="width:24px; font-weight:700; color:${colors[trait]};">${scores[trait]}</span>
+                    `;
+                    resultScores.appendChild(row);
+                }
+                showPage(pageResult);
+            }
+
+            // 开始测试
+            function startQuiz() {
+                currentQuestion = 0;
+                scores = { twilight:0, rainbow:0, pinkie:0, rarity:0, fluttershy:0, applejack:0 };
+                selectedOption = null;
+                showPage(pageQuiz);
+                renderQuestion(0);
+            }
+
+            // 重新测试
+            function resetQuiz() {
+                showPage(pageWelcome);
+            }
+
+            // 绑定事件
+            btnStart.addEventListener('click', startQuiz);
+            btnRetry.addEventListener('click', resetQuiz);
+
+            // 生成飘落元素（小马主题）
+            function createStars() {
+                const container = document.getElementById('starsContainer');
+                const emojis = ['🦄','⭐','🌈','💎','🍎','🦋','🎈','✨','💫','🌸','🔮','⚡'];
+                for (let i = 0; i < 40; i++) {
+                    const star = document.createElement('span');
+                    star.className = 'star';
+                    star.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    star.style.left = Math.random() * 100 + '%';
+                    star.style.animationDuration = (Math.random() * 8 + 6) + 's';
+                    star.style.animationDelay = Math.random() * 10 + 's';
+                    star.style.fontSize = (Math.random() * 20 + 12) + 'px';
+                    container.appendChild(star);
+                }
+            }
+            createStars();
+        })();
+    </script>
+</body>
+</html>
